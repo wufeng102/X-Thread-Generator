@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X Thread Generator - by Andi Azhar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .tweet-card {
+            transition: all 0.2s ease;
+        }
+        .tweet-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen py-8 px-4">
+    <div class="max-w-2xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-10">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">🧵 X Thread Generator</h1>
+            <p class="text-gray-600">Ubah artikel panjang menjadi utas Twitter secara sistematis.</p>
+        </div>
+
+        <!-- Input Section -->
+        <div class="bg-white rounded-2xl shadow-sm p-6 mb-8 border border-gray-100">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Judul Artikel</label>
+                    <input type="text" id="inputTitle" placeholder="Contoh: Manfaat Bangun Pagi" 
+                           class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Link Artikel Asli</label>
+                    <input type="url" id="inputLink" placeholder="https://contoh-blog.com/artikel-ini" 
+                           class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Isi Artikel</label>
+                    <textarea id="inputText" rows="6" placeholder="Tempel tulisan panjang Anda di sini..." 
+                              class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Tagar (Hashtags)</label>
+                    <input type="text" id="inputHashtags" placeholder="#tips #produktif #kesehatan" 
+                           class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
+                </div>
+                <button onclick="generateThread()" 
+                        class="w-full bg-black text-white font-bold py-3 rounded-xl hover:bg-gray-800 transition transform active:scale-95">
+                    Buat Thread & Tambahkan Penutup
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Section -->
+        <div id="resultContainer" class="hidden space-y-4">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-gray-800">Pratinjau Utas (<span id="tweetCount">0</span> Tweet)</h2>
+                <button onclick="copyFullContent()" class="text-sm text-blue-600 font-medium hover:underline">Salin Semua</button>
+            </div>
+
+            <!-- Tutorial Singkat -->
+            <div class="p-4 bg-yellow-50 border border-yellow-100 rounded-xl mb-6 text-xs text-yellow-800">
+                <strong>Cara Membuat Utas Sempurna:</strong>
+                <ol class="list-decimal ml-4 mt-2 space-y-1">
+                    <li>Post Tweet pertama (1/n) melalui tombol "Post".</li>
+                    <li>Di aplikasi X, buka tweet yang baru Anda post tersebut.</li>
+                    <li>Klik tombol <strong>Salin Teks</strong> pada Tweet kedua (2/n) di aplikasi ini.</li>
+                    <li>Balas (*Reply*) tweet pertama Anda di X dengan teks yang baru disalin.</li>
+                    <li>Ulangi hingga tweet terakhir agar utas saling terhubung.</li>
+                </ol>
+            </div>
+
+            <div id="threadList" class="space-y-4">
+                <!-- Tweets will be injected here -->
+            </div>
+        </div>
+
+        <!-- Copyright Updated to 2026 -->
+        <div class="mt-12 text-center text-gray-400 text-sm border-t border-gray-200 pt-6">
+            <p>&copy; 2026 Dibuat oleh <span class="font-bold text-gray-600">Andi Azhar</span></p>
+        </div>
+    </div>
+
+    <script>
+        const WA_CHANNEL_LINK = "s.id/catatanpagionwhatsapp";
+        const CLOSING_TEXT = `Untuk mendapatkan tulisan-infografis-video terbaru kami tentang berbagai hal, silahkan bergabung ke WhatsApp Channel kami melalui : ${WA_CHANNEL_LINK}`;
+
+        function generateThread() {
+            const title = document.getElementById('inputTitle').value.trim();
+            const link = document.getElementById('inputLink').value.trim();
+            const text = document.getElementById('inputText').value.trim();
+            const hashtags = document.getElementById('inputHashtags').value.trim();
+            
+            if (!text) {
+                alert("Mohon masukkan isi artikel!");
+                return;
+            }
+
+            const charLimit = 200; 
+            let intro = "";
+            if (title) intro += `[ ${title.toUpperCase()} ]\n\n`;
+            intro += `Sebuah Utas.\nArtikel asli : ${link || '-'}\n\n`;
+            
+            const chunks = splitText(text, charLimit);
+            chunks.unshift(intro.trim());
+            chunks.push(CLOSING_TEXT);
+
+            const threadList = document.getElementById('threadList');
+            const resultContainer = document.getElementById('resultContainer');
+            const tweetCountSpan = document.getElementById('tweetCount');
+
+            threadList.innerHTML = '';
+            tweetCountSpan.innerText = chunks.length;
+
+            chunks.forEach((chunk, index) => {
+                let finalContent = chunk;
+                if (hashtags) {
+                    finalContent += `\n\n${hashtags}`;
+                }
+                const numbering = ` (${index + 1}/${chunks.length})`;
+                finalContent += numbering;
+                
+                const tweetDiv = document.createElement('div');
+                tweetDiv.className = 'tweet-card bg-white p-5 rounded-2xl border border-gray-200 shadow-sm';
+                tweetDiv.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 bg-blue-100 text-blue-600 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-xs">${index + 1}</div>
+                        <div class="flex-1">
+                            <p id="tweet-text-${index}" class="text-gray-800 whitespace-pre-wrap leading-relaxed mb-4 text-[15px]">${finalContent}</p>
+                            <div class="flex justify-end items-center gap-2 border-t border-gray-50 pt-3">
+                                <button onclick="copyToClipboard(event, 'tweet-text-${index}')" 
+                                        class="text-gray-500 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-gray-100 transition">
+                                    Salin Teks
+                                </button>
+                                <button onclick="postToX('${encodeURIComponent(finalContent)}')" 
+                                        class="bg-[#1DA1F2] text-white text-xs font-bold px-4 py-2 rounded-full hover:bg-blue-500 transition shadow-sm">
+                                    Post
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                threadList.appendChild(tweetDiv);
+            });
+
+            resultContainer.classList.remove('hidden');
+            resultContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+            function splitText(text, limit) {
+            const paragraphs = text.split(/\n+/);
+            const chunks = [];
+            let currentChunk = "";
+
+            paragraphs.forEach(para => {
+                if ((currentChunk + para).length <= limit) {
+                    currentChunk += (currentChunk ? "\n\n" : "") + para;
+                } else {
+                    if (para.length > limit) {
+                        if (currentChunk) chunks.push(currentChunk);
+                        currentChunk = "";
+                        
+                        // Membagi berdasarkan kalimat agar tidak terpotong di tengah kata
+                        const sentences = para.match(/[^\.!\?]+[\.!\?]+/g) || [para];
+                        sentences.forEach(sentence => {
+                            if ((currentChunk + sentence).length <= limit) {
+                                currentChunk += (currentChunk ? " " : "") + sentence;
+                            } else {
+                                if (currentChunk) chunks.push(currentChunk);
+                                currentChunk = sentence;
+                            }
+                        });
+                    } else {
+                        chunks.push(currentChunk);
+                        currentChunk = para;
+                    }
+                }
+            });
+
+            if (currentChunk) chunks.push(currentChunk);
+            return chunks;
+        }
+
+        function postToX(text) {
+            window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank');
+        }
+
+        function copyToClipboard(event, elementId) {
+            const text = document.getElementById(elementId).innerText;
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            
+            const btn = event.target;
+            const originalText = btn.innerText;
+            btn.innerText = "Tersalin!";
+            setTimeout(() => {
+                btn.innerText = originalText;
+            }, 2000);
+        }
+
+        function copyFullContent() {
+            const tweets = Array.from(document.querySelectorAll('#threadList p')).map(p => p.innerText);
+            const allText = tweets.join('\n\n---\n\n');
+            const textArea = document.createElement("textarea");
+            textArea.value = allText;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            alert("Semua tweet berhasil disalin!");
+        }
+    </script>
+</body>
+</html>
